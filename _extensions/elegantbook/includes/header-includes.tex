@@ -19,6 +19,7 @@
 \usepackage{adforn}
 \usepackage{multicol}
 \usepackage{amsmath,amssymb,amsfonts}
+\usepackage{extarrows}
 \usepackage{amsthm}
 \usepackage[labelfont={bf,color=structurecolor}]{caption}
 \captionsetup[table]{skip=3pt}
@@ -219,21 +220,25 @@
 %    Match elegantbook.cls exactly
 %------------------------------------------------------------------------------
 % Example environment
-\newcounter{example}[chapter]
-\renewcommand{\theexample}{\thechapter.\arabic{example}}
-\newenvironment{example}[1][]{
-  \refstepcounter{example}
-  \par\noindent\textbf{\color{main}示例 \theexample #1 }\rmfamily}{
-  \par\ignorespacesafterend}
+% The original definition is retained below as comments. The active definition
+% is moved to before-body.tex so it runs after Quarto's automatic theorem setup.
+% \newcounter{example}[chapter]
+% \renewcommand{\theexample}{\thechapter.\arabic{example}}
+% \newenvironment{example}[1][]{
+%   \refstepcounter{example}
+%   \par\noindent\textbf{\color{main}示例 \theexample #1 }\rmfamily}{
+%   \par\ignorespacesafterend}
 
 % Exercise environment
-\newcounter{exercise}[chapter]
-\renewcommand{\theexercise}{\thechapter.\arabic{exercise}}
-\newenvironment{exercise}[1][]{
-  \refstepcounter{exercise}
-  \par\noindent\makebox[-3pt][r]{\scriptsize\color{red!90}\HandPencilLeft\quad}
-  \textbf{\color{main}练习 \theexercise #1 }\rmfamily}{
-  \par\ignorespacesafterend}
+% The original definition is retained below as comments. The active definition
+% is moved to before-body.tex so it runs after Quarto's automatic theorem setup.
+% \newcounter{exercise}[chapter]
+% \renewcommand{\theexercise}{\thechapter.\arabic{exercise}}
+% \newenvironment{exercise}[1][]{
+%   \refstepcounter{exercise}
+%   \par\noindent\makebox[-3pt][r]{\scriptsize\color{red!90}\HandPencilLeft\quad}
+%   \textbf{\color{main}练习 \theexercise #1 }\rmfamily}{
+%   \par\ignorespacesafterend}
 
 % Problem environment
 \newcounter{problem}[chapter]
