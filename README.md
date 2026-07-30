@@ -200,6 +200,8 @@ include-in-header:
 
 ### 编译
 
+本仓库的 HTML 与 PDF 使用不同的 project profile。完整命令如下：
+
 ```bash
 # 生成分节 HTML
 quarto render --profile html --to html
@@ -210,6 +212,36 @@ quarto render --profile pdf --to elegantbook-pdf
 
 # GitHub Actions 会依次执行上述两套构建，并将 PDF 复制到 _book/
 ```
+
+### RStudio 本地构建
+
+若要在 RStudio 中复现 GitHub Actions 的完整构建顺序，可在项目的
+**Terminal** 面板运行：
+
+```bash
+./scripts/build_local.sh
+```
+
+如果脚本没有执行权限，也可以运行：
+
+```bash
+bash scripts/build_local.sh
+```
+
+脚本会检查 Quarto、R、Python、Noto CJK 字体和 `rsvg-convert`，然后依次构建
+HTML、合并连续 PDF 源文件、使用 `pdf` profile 编译 PDF，并将 PDF 复制到
+`_book`。构建成功后会使用默认浏览器打开 `_book/index.html`。
+
+若只想构建而不自动打开浏览器：
+
+```bash
+OPEN_BUILD_OUTPUT=0 ./scripts/build_local.sh
+```
+
+该脚本已经显式指定 `html` 和 `pdf` profile，也会主动运行
+`scripts/build_pdf_sources.py`，因此不依赖 `_quarto.yml.local` 中的
+`pre-render`。如果同时保留相同的 `pre-render`，合并脚本会执行两次，但结果
+不受影响。
 
 ## 支持的环境
 
@@ -314,6 +346,7 @@ $$ -\frac{\partial V}{\partial t} = \sup_{u \in U} \left\{ f(t,x,u) + \mathcal{L
 | 章首页页码 | `\fancypagestyle{plain}` 添加 `\fancyfoot[C]{\thepage}` |
 | 目录页码 | `\maketitle` 末尾设置 `\pagenumbering{Roman}`；文档体起始处 Lua filter 注入 `\pagenumbering{arabic}` |
 | 目录深度 | `_quarto.yml` → `toc-depth: 2`（章 + 节） |
+| PDF 侧边书签 | `bookmarksnumbered=true`、`bookmarksdepth=1` 和 `bookmarksopenlevel=1`，显示“章 → 节”层级及编号 |
 | 章奇数页起始 | 重定义 `\cleardoublepage` 覆盖 `oneside` 下的默认行为 |
 | 公式编号 | `\numberwithin{equation}{chapter}` + Lua 过滤器（仅标签公式编号） |
 | 公式引用括号 | `header-includes.tex` 中重定义 `\ref` → 检测 `eq-` 前缀后包裹括号 |
@@ -405,23 +438,49 @@ years: "2026"
 模板依赖以下 LaTeX 宏包（均为 TeX Live 标准分发）：
 
 `geometry`, `xcolor`, `titlesec`, `fancyhdr`, `tcolorbox`, `enumitem`, `tikz`,
-`bbding`, `manfnt`, `adforn`, `multicol`, `amsmath`, `amsthm`, `caption`,
+`bbding`, `manfnt`, `adforn`, `multicol`, `amsmath`, `extarrows`, `amsthm`, `caption`,
 `booktabs`, `multirow`, `natbib`, `etoolbox`, `ctex`, `hyperref`, `orcidlink`, `xstring`
 
 ### 字体
 
-- **中文字体**（macOS 默认可用）：Songti SC, Heiti SC, FangSong_GB2312
+- **中文字体**：Noto Serif CJK SC、Noto Sans CJK SC、Noto Sans Mono CJK SC
 - **英文字体**：Times New Roman（需单独安装或通过 `mainfont` 配置）
 
 ### 其他
 
 - Quarto ≥ 1.4
 - XeLaTeX（`pdf-engine: xelatex`）
+- `rsvg-convert`（由 `librsvg` 提供，用于将 SVG 插图转换为 PDF）
+
+macOS 可使用 Homebrew 安装缺少的依赖：
+
+```bash
+brew install --cask font-noto-serif-cjk-sc
+brew install librsvg
+```
+
+## 常见构建问题
+
+### 定理或定义编号后出现空的 `()`
+
+Quarto 对没有名称的环境会生成 `\begin{theorem}[]`。模板必须检查可选标题是否
+真正非空，不能只检查参数是否存在。当前 `before-body.tex` 使用
+`\ifstrempty`，因此无名称环境显示为“定理 1.1”，有名称环境仍显示为
+“定理 1.1（名称）”。
+
+如果正文开头仍出现单独的 `()`，则它来自 QMD 正文中的字面量，应从内容源中删除；
+模板不会自动删除正文文本。
+
+### `Command \theexample undefined`
+
+如果书中没有带 `#exm-...` 或 `#exr-...` 标签的环境，Quarto 可能不会自动创建
+`example` 或 `exercise` 计数器。模板在 `before-body.tex` 中使用
+`\@ifundefined` 防御性地创建缺少的计数器，因此带标签和不带标签的书籍均可编译。
 
 ## 已知限制
 
 1. **ElegantBook 特有功能不完整**：封面装饰花纹、版本历史表等功能尚未完全移植
-2. **中文字体平台依赖**：当前中文字体配置为 macOS 默认字体；Windows/Linux 需手动修改
+2. **中文字体依赖**：本地系统需安装 Noto CJK SC 字体
 3. **颜色主题固定为 Blue**：切换其他 ElegantBook 内置主题（Green, Cyan, Custom 等）需手动编辑 `header-includes.tex`
 4. **PDF 编译需多次 xelatex + bibtex**：Quarto 自动处理，但首次编译较慢
 5. **`page-footer` 中的 `{{< fa >}}` 短代码在 PDF 编译时报 warning**：这不影响 PDF 输出，可忽略；如需消除，将 `page-footer` 从 `book:` 层移到 `format: html:` 层
